@@ -1,0 +1,78 @@
+=================== Client code (from HW 2)
+
+import sys
+import os
+import random
+import string
+from socket import *
+
+if (len(sys.argv) < 3):
+  print("Usage: python3 " + sys.argv[0] + " relay_port integer_to_send")
+  sys.exit(1)
+assert(len(sys.argv) == 3)
+relay_port=int(sys.argv[1])
+
+# Read integer
+data=sys.argv[2]
+
+# Create a socket for the sender
+sender_socket=socket(AF_INET, SOCK_STREAM)
+
+#Q6 TODO: Connect client to the relay at the relay_port; fill the values of <c> and <d>
+sender_socket.connect(("127.0.0.1", relay_port))
+
+# Wait until the server has also connected to the relay
+input("Press enter to start transmissions")
+
+# Send this to the relay server for it to relay to the receiver
+sender_socket.send(data.encode())
+
+# print debugging information
+print("Data sent: " + data)
+
+#Q7 TODO: Receive computed answer from relay
+data = sender_socket.recv(1024)
+
+# Print received answer
+print("Data received: ", data.decode())
+
+# Close any open sockets
+sender_socket.close()
+
+======================= Server code (from HW 2)
+
+import sys
+import os
+import random
+import string
+from socket import *
+
+if (len(sys.argv) < 2):
+  print("Usage: python3 " + sys.argv[0] + " relay_port")
+  sys.exit(1)
+assert(len(sys.argv) == 2)
+relay_port=int(sys.argv[1])
+
+#Q8 TODO: Create a TCP socket for the server  [preferably with name <receiver_socket> to be complaint with the rest of the code]
+receiver_socket = socket(AF_INET, SOCK_STREAM)
+
+#Q9 TODO: Connect this socket to the relay at relay_port
+receiver_socket.connect(("127.0.0.1", relay_port))
+
+# Receive any data relayed from the relay (i.e., any data sent by the sender to the relay)
+data = receiver_socket.recv(200)
+
+# Print debugging information
+print("Data received: ", data.decode())
+
+#Q10 Convert received number to binary; feel free to use inbuilt function
+bin_data = bin(int(data))
+
+# Send computed answer back to relay
+receiver_socket.send(bin_data.encode())
+
+# Print debugging information
+print("Data sent back: ", bin_data)
+
+# Close any open sockets
+receiver_socket.close()

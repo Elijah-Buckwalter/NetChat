@@ -28,41 +28,41 @@ def direct_user():
     transfer_mode = 0
     user_type = 0
 
-    if base_mode = 0:                   # 1-1
-        if transfer_mode = 0:           # simulation
-            if user = 0:                # client
+    if base_mode == 0:                   # 1-1
+        if transfer_mode == 0:           # simulation
+            if user == 0:                # client
                 subprocess.run(['python3', '11client.py', '0'])
-            elif user = 1:              # server
+            elif user == 1:              # server
                 subprocess.run(['python3', '11server.py', '0'])
-        elif transfer_mode = 1:         # OTA
-            if user = 0:                # client
+        elif transfer_mode == 1:         # OTA
+            if user == 0:                # client
                 subprocess.run(['python3', '11client.py', '1'])
-            elif user = 1:              # server
+            elif user == 1:              # server
                 subprocess.run(['python3', '11server.py', '1'])
         else:                           # Error
             print("Error: Not an option.")
             return True
 
-    elif base_mode = 1:                 # broadcast
-        if transfer_mode = 0:           # simulation
-            if user = 0:                ## client
+    elif base_mode == 1:                 # broadcast
+        if transfer_mode == 0:           # simulation
+            if user == 0:                ## client
                 subprocess.run(['python3', 'broad_cast_client.py', '0'])
-            elif user = 1:              ## server
+            elif user == 1:              ## server
                 subprocess.run(['python3', 'broad_cast_server.py', '0'])
-        elif transfer_mode = 1:         # OTA
-            if user = 0:                ## client
+        elif transfer_mode == 1:         # OTA
+            if user == 0:                ## client
                 subprocess.run(['python3', 'broad_cast_client.py', '1'])
-            elif user = 1:              ## server
+            elif user == 1:              ## server
                 subprocess.run(['python3', 'broad_cast_server.py', '1'])
         else:                           ### Error
             print("Error: Not an option.")
             return True
 
-    elif base_mode = 2:
+    elif base_mode == 2:
         # AI-based implementation: encrypted OTA 1-1 chatting
-        if user = 0:                    ## Client
+        if user == 0:                    ## Client
             subprocess.run(['python3', 'encrypted_OTA_chat.py', '0'])
-        elif user = 1:                  ## Server
+        elif user == 1:                  ## Server
             subprocess.run(['python3', 'encrypted_OTA_chat.py', '1'])
         else:
             print("Error: Not an option.")
