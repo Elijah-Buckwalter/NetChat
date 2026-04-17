@@ -33,6 +33,10 @@ elif base_mode == 1:
     except socket.timeout:
       print("Connection timed out.")
 
+# send username to server
+username = input("Enter your username: ")
+client_socket.send(username.decode())
+
 # init threads
 bg_thread = Thread(target=recieve_message)
 main_thread = Thread(target=send_msg)
