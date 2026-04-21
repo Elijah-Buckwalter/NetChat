@@ -73,7 +73,7 @@ def client_handler(current_user, username):
       # user forcefully left, remove user
       for index, info in enumerate(user_info):
         if info[0] == current_user:
-          print(bcolors.OKCYAN + "@Server: \""" + user_info[index][2] + "\" forcefully left the server." + bcolors.WARNING)
+          print(bcolors.OKCYAN + "@Server: \"" + user_info[index][2] + "\" forcefully left the server." + bcolors.WARNING)
           del user_info[index]
           break
       return
@@ -107,7 +107,7 @@ def client_handler(current_user, username):
     elif message == "exit":                         # exit command
       for index, info in enumerate(user_info):
         if info[0] == current_user:
-          print(bcolors.OKCYAN + "@Server: \""" + user_info[index][2] + "\" left the server." + bcolors.ENDC)
+          print(bcolors.OKCYAN + "@Server: \"" + user_info[index][2] + "\" left the server." + bcolors.ENDC)
           del user_info[index]
           break
       return
