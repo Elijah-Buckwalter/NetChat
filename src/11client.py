@@ -33,7 +33,7 @@ assert(len(sys.argv) == 2)
 
 # init variables
 base_mode = int(sys.argv[1])   # simulation or OTA
-port = 8000
+port = 55555
 
 client_socket = socket(AF_INET, SOCK_STREAM)
 if (base_mode == 0):
@@ -50,7 +50,7 @@ elif base_mode == 1:
       client_socket.settimeout(None)
       invalid_ip = False
     except Exception as e:
-      print(bcolors.FAIL + "Invalid IP." + bcolors.ENDC)
+      print(bcolors.FAIL + str(e) + bcolors.ENDC)
 
 # send username to server
 invalid_username = True
