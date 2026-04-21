@@ -1,6 +1,6 @@
 # Solutions from carmen
 
-#### ================================ relay.py
+# ### ================================ relay.py
 
 relay_port(sys.argv[1])
 relay_listener_socket = socket(AF_INET, SOCK_STREAM)
@@ -18,7 +18,7 @@ sender_socket.close()
 receiver_socket.close()
 relay_listener_socket.close()
 
-#### ================================= client.py
+# ### ================================= client.py
 
 relay_port=int(sys.argv[1])
 data=sys.argv[2]
@@ -31,7 +31,7 @@ data = sender_socket.recv(200)
 print("Data received: ", data.decode())
 sender_socket.close()
 
-#### ================================= server.py
+# ### ================================= server.py
 
 if (len(sys.argv) < 2):
   print("Usage: python3 " + sys.argv[0] + " relay_port")
