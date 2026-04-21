@@ -12,21 +12,14 @@ from cryptography.hazmat.primitives import serialization, hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-# =========================
-# CONFIG
-# =========================
 PORT = 55555
-
-if len(sys.argv) < 2:
-    print("Usage: python encrypted_OTA_server.py <0|1>")
-    sys.exit(1)
 
 MODE = int(sys.argv[1])
 
 print("[SERVER STARTING...]")
 
-# ⚡ Faster DH (still secure enough for class demo)
 params = dh.generate_parameters(generator=2, key_size=1024)
+
 
 def derive(shared):
     return HKDF(
@@ -53,94 +46,72 @@ def decrypt(key, data):
     return (dec.update(data[16:]) + dec.finalize()).decode(errors="ignore")
 
 
+def bits(x): return len(x) * 8
+
+
 # =========================
-# SINGLE CLIENT HANDLER
+# HANDLER
 # =========================
 def handle(conn):
+    username = "unknown"
+
     try:
         priv = params.generate_private_key()
         pub = priv.public_key()
 
-        # send params
-        conn.send(
-            params.parameter_bytes(
-                serialization.Encoding.PEM,
-                serialization.ParameterFormat.PKCS3
-            )
-        )
+        conn.send(params.parameter_bytes(
+            serialization.Encoding.PEM,
+            serialization.ParameterFormat.PKCS3
+        ))
 
-        # send server public key
-        conn.send(
-            pub.public_bytes(
-                serialization.Encoding.PEM,
-                serialization.PublicFormat.SubjectPublicKeyInfo
-            )
-        )
+        conn.send(pub.public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo
+        ))
 
-        # receive client public key
         client_pub = serialization.load_pem_public_key(conn.recv(4096))
-
         shared = priv.exchange(client_pub)
         key = derive(shared)
 
-        # username
         username = conn.recv(1024).decode()
         conn.send(b"@Server: Success")
 
-        print(f"[CONNECTED] {username}")
+        print(f"\n[CONNECTED] {username}")
+
+        print("[Encryption Key Established]")
+        print("[Key Size]", bits(key), "bits")
+        print("[Key (hex)]", key.hex())
+        print("-" * 50)
 
         while True:
-            try:
-                data = conn.recv(4096)
-                if not data:
-                    break
-
-                try:
-                    msg = decrypt(key, data) if MODE == 1 else data.decode()
-                except:
-                    continue
-
-                # simple 1–1 behavior
-                if msg == "exit":
-                    break
-
-                if msg == "list":
-                    response = "@Server: single-user session"
-                elif msg.startswith("@"):
-                    response = f"{username}: {msg}"
-                elif msg.startswith("p"):
-                    response = f"{username}: {msg[2:]}"
-                else:
-                    response = f"{username}: {msg}"
-
-                try:
-                    conn.send(encrypt(key, response) if MODE == 1 else response.encode())
-                except Exception as e:
-                    print("[SEND ERROR]", e)
-                    break
-
-            except Exception as e:
-                print("[RECV LOOP ERROR]", e)
+            data = conn.recv(4096)
+            if not data:
                 break
+
+            print("\n[Encrypted Received Message]")
+            print("[Ciphertext Size]", bits(data), "bits")
+            print("[Ciphertext (hex)]", data.hex())
+
+            msg = decrypt(key, data)
+
+            print("[Decrypted Message]", msg)
+            print("[Decrypted Size]", bits(msg.encode()), "bits")
+
+            response = f"{username}: {msg}"
+
+            conn.send(encrypt(key, response))
 
     finally:
         conn.close()
         print(f"[DISCONNECTED] {username}")
 
 
-# =========================
-# SERVER START
-# =========================
 server = socket(AF_INET, SOCK_STREAM)
 server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
 
-if MODE == 0:
-    server.bind(("127.0.0.1", PORT))
-else:
-    ip = input("Server IP: ")
-    server.bind((ip, PORT))
-
+server.bind(("127.0.0.1", PORT))
 server.listen(1)
+
 print("[ENCRYPTED SERVER READY - 1:1 MODE]")
 
 while True:

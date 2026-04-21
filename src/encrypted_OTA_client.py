@@ -14,10 +14,6 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 PORT = 55555
 
-if len(sys.argv) < 2:
-    print("Usage: python encrypted_OTA_client.py <0|1>")
-    sys.exit(1)
-
 MODE = int(sys.argv[1])
 
 
@@ -49,6 +45,9 @@ def decrypt(key, data):
     return (dec.update(data[16:]) + dec.finalize()).decode(errors="ignore")
 
 
+def bits(x): return len(x) * 8
+
+
 # =========================
 # CONNECT
 # =========================
@@ -57,8 +56,7 @@ sock = socket(AF_INET, SOCK_STREAM)
 if MODE == 0:
     sock.connect(("127.0.0.1", PORT))
 else:
-    ip = input("Server IP: ")
-    sock.connect((ip, PORT))
+    sock.connect((input("Server IP: "), PORT))
 
 
 # =========================
@@ -71,15 +69,19 @@ pub = priv.public_key()
 
 server_pub = serialization.load_pem_public_key(sock.recv(4096))
 
-sock.send(
-    pub.public_bytes(
-        serialization.Encoding.PEM,
-        serialization.PublicFormat.SubjectPublicKeyInfo
-    )
-)
+sock.send(pub.public_bytes(
+    serialization.Encoding.PEM,
+    serialization.PublicFormat.SubjectPublicKeyInfo
+))
 
 shared = priv.exchange(server_pub)
 key = derive(shared)
+
+
+print("\n[Encryption Key Established]")
+print("[Key Size]", bits(key), "bits")
+print("[Key (hex)]", key.hex())
+print("-" * 50)
 
 
 # =========================
@@ -91,7 +93,7 @@ print(sock.recv(1024).decode())
 
 
 # =========================
-# RECEIVE THREAD (FIXED)
+# RECEIVE THREAD
 # =========================
 def recv():
     while True:
@@ -100,11 +102,14 @@ def recv():
             if not data:
                 break
 
-            try:
-                msg = decrypt(key, data) if MODE == 1 else data.decode()
-                print(msg)
-            except Exception as e:
-                print("[DECRYPT ERROR]", e)
+            print("\n[Received Encrypted Message]")
+            print("[Ciphertext Size]", bits(data), "bits")
+            print("[Ciphertext (hex)]", data.hex())
+
+            msg = decrypt(key, data)
+
+            print("[Decrypted Message]", msg)
+            print("[Decrypted Size]", bits(msg.encode()), "bits")
 
         except Exception as e:
             print("[RECV ERROR]", e)
@@ -116,16 +121,16 @@ def recv():
 # =========================
 def send():
     while True:
-        msg = input(": ")
+        msg = input("\n[Entered Message] ")
 
-        try:
-            if MODE == 1:
-                sock.send(encrypt(key, msg))
-            else:
-                sock.send(msg.encode())
-        except Exception as e:
-            print("[SEND ERROR]", e)
-            break
+        print("[Plaintext Size]", bits(msg.encode()), "bits")
+
+        encrypted = encrypt(key, msg)
+
+        print("[Encrypted Message Size]", bits(encrypted), "bits")
+        print("[Encrypted Message (hex)]", encrypted.hex())
+
+        sock.send(encrypted)
 
 
 t.Thread(target=recv, daemon=True).start()
