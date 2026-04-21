@@ -192,7 +192,7 @@ def accept_connections(number_threads):
     # store user's info and user's name
     user_info.append([sender_socket, sender_addr, username])
 
-    print(bcolors.OKGREEN + "@Server: Connection started with" + username + bcolors.ENDC)
+    print(bcolors.OKGREEN + "@Server: Connection started with \"" + username + "\"" + bcolors.ENDC)
     success_message = "@Server: Success"
     sender_socket.send(success_message.encode())
 

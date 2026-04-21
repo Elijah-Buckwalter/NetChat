@@ -86,7 +86,7 @@ def recieve_message():
         print(bcolors.WARNING + "Disconnected from server." + bcolors.ENDC)
         os._exit(0)
       else:
-        print(message)
+        print(message + bcolors.ENDC)
     except OSError:
       break
 
