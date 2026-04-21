@@ -41,7 +41,7 @@ def parse_command():
         transfer_mode = int(command[1])
         user_type = int(command[2])
 
-        programs = [['11client.py', '11server.py'], ['broadcast_client.py', 'broadcast_server.py'], ['encrypted_OTA_client.py', 'encrypted_OTA_server.py']]
+        programs = [['11client.py', '11server.py'], ['broad_cast_client.py', 'broad_cast_server.py'], ['encrypted_OTA_client.py', 'encrypted_OTA_server.py']]
 
         program = programs[base_mode][user_type]
     except Exception as e:
