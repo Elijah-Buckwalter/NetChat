@@ -33,7 +33,7 @@ assert(len(sys.argv) == 2)
 
 # init variables
 base_mode = int(sys.argv[1])   # simulation or OTA
-port = 55555
+port = 8000
 
 client_socket = socket(AF_INET, SOCK_STREAM)
 if (base_mode == 0):

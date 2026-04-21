@@ -31,7 +31,7 @@ assert(len(sys.argv) == 2)
 
 # set up variables
 base_mode = int(sys.argv[1])   # simulation or OTA
-port = 55555             # port
+port = 8000
 user_info = []                 # socket, address, username
 
 # set up the IP
