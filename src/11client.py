@@ -45,7 +45,9 @@ elif base_mode == 1:
   while invalid_ip:
     try:
       IP = input("Enter server IP: ")
+      client_socket.settimeout(5.0)
       client_socket.connect((IP, port))
+      client_socket.settimeout(None)
       invalid_ip = False
     except Exception as e:
       print(bcolors.FAIL + "Invalid IP." + bcolors.ENDC)

@@ -41,17 +41,9 @@ if (base_mode == 0):                          # Simulation mode
   server_socket.bind(("127.0.0.1", port))
 
 elif base_mode == 1:                          # Over the air mode
-  # get IP from user
-  invalid_ip = True
-  while invalid_ip:
-    try:
-      IP = input("Enter server IP: ")
-      server_socket.bind((IP, port))
-      invalid_ip = False
-    except socket.error:
-      print(bcolors.FAIL + "Invalid IP." + bcolors.ENDC)
-    except socket.timeout:
-      print(bcolors.WARNING + "Connection timed out." + bcolors.ENDC)
+  server_socket.bind(("0.0.0.0", port))
+
+print(bcolors.OKBLUE + "Server running." + bcolors.ENDC)
 
 # setup client client_threads
 # accept_connections thread is started later in the code
