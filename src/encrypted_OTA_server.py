@@ -109,7 +109,7 @@ def handle(conn):
 server = socket(AF_INET, SOCK_STREAM)
 server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
 
-server.bind(("127.0.0.1", PORT))
+server.bind(("0.0.0.0", PORT))
 server.listen(1)
 
 print("[ENCRYPTED SERVER READY - 1:1 MODE]")
