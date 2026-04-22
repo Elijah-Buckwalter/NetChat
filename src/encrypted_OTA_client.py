@@ -13,8 +13,10 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 PORT = 55555
-
 MODE = int(sys.argv[1])
+
+DEBUG = False
+running = True
 
 
 # =========================
@@ -28,6 +30,7 @@ def derive(shared):
         info=b'chat'
     ).derive(shared)
 
+
 def encrypt(key, msg):
     iv = os.urandom(16)
     cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
@@ -37,6 +40,7 @@ def encrypt(key, msg):
     padded += b' ' * (16 - len(padded) % 16)
 
     return iv + enc.update(padded) + enc.finalize()
+
 
 def decrypt(key, data):
     iv = data[:16]
@@ -78,12 +82,6 @@ shared = priv.exchange(server_pub)
 key = derive(shared)
 
 
-print("\n[Encryption Key Established]")
-print("[Key Size]", bits(key), "bits")
-print("[Key (hex)]", key.hex())
-print("-" * 50)
-
-
 # =========================
 # USERNAME
 # =========================
@@ -96,41 +94,55 @@ print(sock.recv(1024).decode())
 # RECEIVE THREAD
 # =========================
 def recv():
-    while True:
+    global running
+    while running:
         try:
             data = sock.recv(4096)
             if not data:
                 break
 
-            print("\n[Received Encrypted Message]")
-            print("[Ciphertext Size]", bits(data), "bits")
-            print("[Ciphertext (hex)]", data.hex())
-
             msg = decrypt(key, data)
 
-            print("[Decrypted Message]", msg)
-            print("[Decrypted Size]", bits(msg.encode()), "bits")
+            if msg == "__EXIT__":
+                print("[Disconnected by server]")
+                running = False
+                break
 
-        except Exception as e:
-            print("[RECV ERROR]", e)
+            print(msg)
+
+        except:
             break
+
+    running = False
 
 
 # =========================
 # SEND THREAD
 # =========================
 def send():
-    while True:
-        msg = input("\n[Entered Message] ")
+    global running
+    while running:
+        try:
+            msg = input(": ")
 
-        print("[Plaintext Size]", bits(msg.encode()), "bits")
+            sock.send(encrypt(key, msg))
 
-        encrypted = encrypt(key, msg)
+            if msg == "exit":
+                running = False
+                break
 
-        print("[Encrypted Message Size]", bits(encrypted), "bits")
-        print("[Encrypted Message (hex)]", encrypted.hex())
+        except:
+            break
 
-        sock.send(encrypted)
+    try:
+        sock.shutdown(SHUT_RDWR)
+    except:
+        pass
+
+    try:
+        sock.close()
+    except:
+        pass
 
 
 t.Thread(target=recv, daemon=True).start()

@@ -13,14 +13,18 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 PORT = 55555
-
-MODE = int(sys.argv[1])
+DEBUG = False
 
 print("[SERVER STARTING...]")
 
 params = dh.generate_parameters(generator=2, key_size=1024)
 
+clients = []  # [(conn, username, key)]
 
+
+# =========================
+# CRYPTO
+# =========================
 def derive(shared):
     return HKDF(
         algorithm=hashes.SHA256(),
@@ -28,6 +32,7 @@ def derive(shared):
         salt=None,
         info=b'chat'
     ).derive(shared)
+
 
 def encrypt(key, msg):
     iv = os.urandom(16)
@@ -38,6 +43,7 @@ def encrypt(key, msg):
     padded += b' ' * (16 - len(padded) % 16)
 
     return iv + enc.update(padded) + enc.finalize()
+
 
 def decrypt(key, data):
     iv = data[:16]
@@ -50,7 +56,25 @@ def bits(x): return len(x) * 8
 
 
 # =========================
-# HANDLER
+# BROADCAST
+# =========================
+def broadcast(sender_conn, message):
+    dead = []
+
+    for c, uname, k in clients:
+        if c == sender_conn:
+            continue
+        try:
+            c.send(encrypt(k, message))
+        except:
+            dead.append(c)
+
+    for d in dead:
+        clients[:] = [x for x in clients if x[0] != d]
+
+
+# =========================
+# HANDLE CLIENT
 # =========================
 def handle(conn):
     username = "unknown"
@@ -73,46 +97,73 @@ def handle(conn):
         shared = priv.exchange(client_pub)
         key = derive(shared)
 
-        username = conn.recv(1024).decode()
+        username = conn.recv(1024).decode().strip()
         conn.send(b"@Server: Success")
 
-        print(f"\n[CONNECTED] {username}")
+        clients.append((conn, username, key))
 
-        print("[Encryption Key Established]")
-        print("[Key Size]", bits(key), "bits")
-        print("[Key (hex)]", key.hex())
-        print("-" * 50)
+        print(f"[CONNECTED] {username}")
 
         while True:
-            data = conn.recv(4096)
-            if not data:
+            try:
+                data = conn.recv(4096)
+                if not data:
+                    break
+
+                msg = decrypt(key, data).strip()
+
+                if msg == "exit":
+                    # 🔴 SAFE EXIT: DO NOT ASSUME SOCKET IS STILL ALIVE
+                    try:
+                        conn.send(encrypt(key, "__EXIT__"))
+                    except:
+                        pass
+                    break
+
+                if msg == "help":
+                    conn.send(encrypt(key,
+                        "@Server: help, list, exit, @user msg"
+                    ))
+                    continue
+
+                if msg == "list":
+                    conn.send(encrypt(key,
+                        "@Server: " + ", ".join([u for _, u, _ in clients])
+                    ))
+                    continue
+
+                if msg.startswith("@"):
+                    parts = msg.split()
+                    target_name = parts[0][1:]
+                    body = " ".join(parts[1:])
+
+                    for c, uname, k in clients:
+                        if uname == target_name:
+                            c.send(encrypt(k, f"{username}: {body}"))
+                            break
+                    continue
+
+                broadcast(conn, f"{username}: {msg}")
+
+            except:
                 break
-
-            print("\n[Encrypted Received Message]")
-            print("[Ciphertext Size]", bits(data), "bits")
-            print("[Ciphertext (hex)]", data.hex())
-
-            msg = decrypt(key, data)
-
-            print("[Decrypted Message]", msg)
-            print("[Decrypted Size]", bits(msg.encode()), "bits")
-
-            response = f"{username}: {msg}"
-
-            conn.send(encrypt(key, response))
 
     finally:
         conn.close()
+        clients[:] = [x for x in clients if x[0] != conn]
         print(f"[DISCONNECTED] {username}")
 
 
+# =========================
+# SERVER START
+# =========================
 server = socket(AF_INET, SOCK_STREAM)
 server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
 
 server.bind(("0.0.0.0", PORT))
-server.listen(1)
+server.listen(5)
 
-print("[ENCRYPTED SERVER READY - 1:1 MODE]")
+print("[ENCRYPTED SERVER READY - MULTI-CLIENT MODE]")
 
 while True:
     conn, addr = server.accept()
