@@ -1,10 +1,11 @@
 # Author: Elijah Buckwalter
 # Generated With: GPT-4o
-# encrypted_OTA_server.py
+# encrypted_Sim_server.py
 
 import sys
 import os
 import threading as t
+import time
 from socket import *
 
 from cryptography.hazmat.primitives.asymmetric import dh
@@ -13,7 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 PORT = 55555
-DEBUG = False
+DEBUG = True
 
 print("[SERVER STARTING...]")
 
@@ -21,10 +22,10 @@ params = dh.generate_parameters(generator=2, key_size=1024)
 
 clients = []  # [(conn, username, key)]
 
+message_count = 0
+start_time = time.time()
 
-# =========================
-# CRYPTO
-# =========================
+
 def derive(shared):
     return HKDF(
         algorithm=hashes.SHA256(),
@@ -55,9 +56,6 @@ def decrypt(key, data):
 def bits(x): return len(x) * 8
 
 
-# =========================
-# BROADCAST
-# =========================
 def broadcast(sender_conn, message):
     dead = []
 
@@ -73,10 +71,8 @@ def broadcast(sender_conn, message):
         clients[:] = [x for x in clients if x[0] != d]
 
 
-# =========================
-# HANDLE CLIENT
-# =========================
 def handle(conn):
+    global message_count
     username = "unknown"
 
     try:
@@ -104,34 +100,58 @@ def handle(conn):
 
         print(f"[CONNECTED] {username}")
 
+        if DEBUG:
+            print("[Encryption Key Established]")
+            print("[Key Size]", bits(key), "bits")
+            print("[Key (hex)]", key.hex())
+            print("-" * 50)
+
+        client_msg_count = 0
+        client_start = time.time()
+
         while True:
             try:
                 data = conn.recv(4096)
                 if not data:
                     break
 
+                recv_time = time.time()
+
                 msg = decrypt(key, data).strip()
 
+                send_time = time.time()
+                latency = (send_time - recv_time) * 1000
+
+                if DEBUG:
+                    print("\n[Encrypted RX]")
+                    print("[Ciphertext Size]", bits(data), "bits")
+                    print("[Latency]", round(latency, 3), "ms")
+
                 if msg == "exit":
-                    # 🔴 SAFE EXIT: DO NOT ASSUME SOCKET IS STILL ALIVE
                     try:
                         conn.send(encrypt(key, "__EXIT__"))
                     except:
                         pass
                     break
 
+                # =========================
+                # RESTORED COMMANDS
+                # =========================
+
                 if msg == "help":
-                    conn.send(encrypt(key,
-                        "@Server: help, list, exit, @user msg"
-                    ))
+                    conn.send(encrypt(key, "@Server: help, list, exit, @user msg"))
                     continue
 
                 if msg == "list":
-                    conn.send(encrypt(key,
+                    conn.send(encrypt(
+                        key,
                         "@Server: " + ", ".join([u for _, u, _ in clients])
                     ))
                     continue
 
+                # =========================
+                # @user DIRECT MESSAGE
+                # =========================
                 if msg.startswith("@"):
                     parts = msg.split()
                     target_name = parts[0][1:]
@@ -142,6 +162,16 @@ def handle(conn):
                             c.send(encrypt(k, f"{username}: {body}"))
                             break
                     continue
+
+                client_msg_count += 1
+                message_count += 1
+
+                if DEBUG:
+                    elapsed = time.time() - client_start
+                    msg_rate = client_msg_count / elapsed if elapsed > 0 else 0
+
+                    print("[Decrypted Message]", msg)
+                    print("[Client Msg Rate]", round(msg_rate, 2), "msg/sec")
 
                 broadcast(conn, f"{username}: {msg}")
 
@@ -154,9 +184,6 @@ def handle(conn):
         print(f"[DISCONNECTED] {username}")
 
 
-# =========================
-# SERVER START
-# =========================
 server = socket(AF_INET, SOCK_STREAM)
 server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
 
