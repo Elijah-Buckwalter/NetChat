@@ -20,8 +20,8 @@ def print_menu():
     print("101    | Broadcast | Simulation   | Server")
     print("110    | Broadcast | Over the Air | Client")
     print("111    | Broadcast | Over the Air | Server")
-    print("210    | Encrypted | Over the Air | Client")
-    print("211    | Encrypted | Over the Air | Server")
+    print("210    | Encrypted | Simulation   | Client")
+    print("211    | Encrypted | Simulation   | Server")
     print("e      | exit")
     print("")
 
